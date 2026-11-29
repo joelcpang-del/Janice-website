@@ -15,43 +15,17 @@ jobs:
         run: |
           set -euo pipefail
           src='https://websites.godaddy.com/categories/v4/videos/raw/video/uA41GmyyG8IMaxXdb'
-          python3 - "$src" "$RUNNER_TEMP/source.mp4" <<'PY'
-          import http.client
-          import os
-          import re
-          import sys
-          import urllib.request
-
-          src, dest = sys.argv[1:]
-          chunk = 1024 * 1024
-          total = None
-          with open(dest, "wb") as output:
-              while total is None or output.tell() < total:
-                  start = output.tell()
-                  end = start + chunk - 1 if total is None else min(start + chunk, total) - 1
-                  request = urllib.request.Request(src, headers={"Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"})
-                  with urllib.request.urlopen(request, timeout=35) as response:
-                      size = int(response.headers["Content-Length"])
-                      bounds = response.headers.get("Content-Range", "")
-                      print(f"Requested {start}-{end}, response {response.status}, {size} bytes, range {bounds}", flush=True)
-                      if response.status == 206:
-                          match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", bounds)
-                          if not match: raise ValueError("Missing byte range")
-                          first, last, full_size = map(int, match.groups())
-                          if first != start or last-first+1 != size or (total is not None and full_size != total):
-                              raise ValueError("Unexpected range")
-                          total = full_size
-                      elif response.status == 200 and start == 0:
-                          total = size
-                      else:
-                          raise ValueError("Host did not resume the download")
-                      if not (1 <= total <= 100*1024*1024): raise ValueError("Unexpected source size")
-                      try: data = response.read()
-                      except http.client.IncompleteRead as e: data = e.partial
-                      if not data: raise ValueError("Empty response")
-                      output.write(data)
-              if output.tell() != total: raise ValueError("File length mismatch")
-          PY
+          video="$RUNNER_TEMP/source.mp4"
+          fields='^(HTTP/|content-length:|content-range:|accept-ranges:|content-type:|server:|etag:)'
+          for attempt in 1 2 3; do
+            if curl --location --fail --connect-timeout 10 --max-time 45 --silent --show-error --continue-at - --dump-header "$RUNNER_TEMP/headers" "$src" --output "$video"; then
+              break
+            fi
+            grep -Ei "$fields" "$RUNNER_TEMP/headers" || true
+            wc -c "$video" || true
+            sleep 2
+          done
+          grep -Ei "$fields" "$RUNNER_TEMP/headers" || true
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y -qq ffmpeg

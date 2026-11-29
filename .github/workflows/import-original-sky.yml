@@ -1,0 +1,34 @@
+name: Import original sky footage
+on:
+  push:
+    branches: [import-original-starry-sky]
+    paths: [.github/workflows/import-original-sky.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve and validate the original MP4
+        run: |
+          set -euo pipefail
+          src='https://websites.godaddy.com/categories/v4/videos/raw/video/uA41GmyyG8IMaxXdb'
+          curl --http1.1 --fail --location --retry 2 --connect-timeout 12 --max-time 90 "$src" -o "$RUNNER_TEMP/source.mp4"
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          video="$RUNNER_TEMP/source.mp4"
+          ffprobe -v error -show_entries stream=codec_name,width,height:format=duration,size -of json "$video"
+          duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$video")
+          awk -v duration="$duration" 'BEGIN { exit !(duration > 38 && duration < 39) }'
+          ffmpeg -nostdin -v error -xerror -i "$video" -map 0:v:0 -f null -
+          mkdir -p media
+          cp "$video" media/starry-sky.mp4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add media/starry-sky.mp4
+          git commit -m "Import and verify the original starry-sky MP4"
+          git push origin HEAD:refs/heads/import-original-starry-sky

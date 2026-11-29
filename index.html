@@ -11,31 +11,14 @@
   <style>
     html, body { margin: 0; height: 100%; background: #111; color: #fff; }
     .hero { position: relative; min-height: 100vh; display: grid; place-items: center; overflow: hidden; }
-    .sky, video {
-      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .stars { animation: star-motion 30s linear infinite alternate; }
+    @keyframes star-motion {
+      from { transform: translate(0, 0); }
+      to { transform: translate(-100px, 12px); }
     }
-    .sky {
-      background-color: #080e20;
-      background-image:
-        url("https://img1.wsimg.com/isteam/videos/uA41GmyyG8IMaxXdb"),
-        radial-gradient(1px 1px at 19px 38px, #fff 90%, transparent),
-        radial-gradient(1.5px 1.5px at 82px 72px, #cddcff 70%, transparent),
-        radial-gradient(1px 1px at 113px 17px, #fff 80%, transparent);
-      background-position: center;
-      background-size: cover, 127px 139px, 223px 193px, 197px 149px;
-      background-repeat: no-repeat, repeat, repeat, repeat;
-      animation: sky-drift 38s ease-in-out infinite alternate;
-    }
-    @keyframes sky-drift {
-      from { transform: scale(1.12) translate(-4%, -1%); }
-      to { transform: scale(1.12) translate(4%, 1%); }
-    }
-    video { opacity: 0; pointer-events: none; }
-    .video-playing video { opacity: 1; }
-    .video-playing .sky { animation-play-state: paused; }
     @media (prefers-reduced-motion: reduce) {
-      .sky { animation: none; }
-      .video-playing video { opacity: 0; }
+      .stars { animation: none; }
     }
     .shade { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.28); }
     h1 {
@@ -48,23 +31,20 @@
 </head>
 <body>
   <main class="hero">
-    <div class="sky" aria-hidden="true"></div>
-    <video aria-hidden="true" autoplay muted loop playsinline poster="https://img1.wsimg.com/isteam/videos/uA41GmyyG8IMaxXdb">
-      <source src="https://websites.godaddy.com/categories/v4/videos/raw/video/uA41GmyyG8IMaxXdb" type="video/mp4">
-    </video>
+    <svg class="scene" viewBox="0 0 1080 608" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- The mask and both photographs share one coordinate system on every screen size. -->
+        <clipPath id="above-ridge">
+          <polygon points="0,0 1080,0 1080,327 1079,327 1068,323 1058,323 1051,320 1029,319 1028,320 1023,320 1022,321 1019,321 1010,324 1001,329 984,332 965,340 959,339 957,340 954,339 949,333 944,331 933,334 927,329 925,329 920,331 917,331 915,333 909,333 906,332 902,336 893,335 888,333 886,334 882,334 881,335 876,335 875,336 869,336 866,334 861,334 859,336 852,336 844,342 841,343 832,343 823,340 806,339 800,337 796,337 785,333 782,333 761,322 753,321 752,320 747,320 746,319 738,319 733,316 723,315 719,313 713,308 708,308 696,319 691,325 688,326 685,324 680,324 678,323 675,326 668,325 664,327 663,333 662,329 658,329 656,330 652,328 643,327 640,329 639,334 638,331 636,334 634,335 631,333 629,336 627,335 625,329 624,333 622,334 621,328 616,329 614,334 611,336 608,336 607,337 603,337 602,334 596,334 592,336 589,336 587,338 585,334 577,341 572,341 570,343 566,343 565,340 564,340 559,344 556,344 552,347 546,348 543,351 539,353 534,354 531,358 523,363 521,363 516,358 511,358 508,360 505,360 500,363 498,363 492,356 486,351 472,350 468,348 463,348 462,347 454,350 450,350 444,352 441,354 432,354 428,350 421,346 410,345 401,340 399,340 394,335 389,333 387,333 382,337 377,343 366,336 361,335 347,321 329,309 322,309 320,311 318,310 301,310 292,314 286,313 285,314 280,314 276,312 271,312 269,318 265,316 261,319 260,319 259,313 256,313 250,315 248,317 243,319 239,317 236,317 232,320 230,320 223,324 218,325 210,329 207,329 204,327 201,329 199,327 193,325 191,323 188,322 186,320 179,318 174,315 164,313 159,310 156,310 152,308 149,308 140,303 135,299 130,298 119,292 113,292 108,290 105,290 94,285 91,285 87,283 83,283 71,279 67,279 64,277 62,277 56,271 53,270 49,266 44,264 40,261 34,259 31,256 22,253 17,250 10,249 7,247 2,246 0,244"/>
+        </clipPath>
+      </defs>
+      <image href="landscape.jpg" width="1080" height="608"/>
+      <g clip-path="url(#above-ridge)">
+        <image class="stars" href="stars.jpg" x="0" y="-22" width="1190" height="452" preserveAspectRatio="none"/>
+      </g>
+    </svg>
     <div class="shade"></div>
     <h1>Serentipitously<br>Anthropocentric</h1>
   </main>
-  <script>
-    const video = document.querySelector("video");
-    const hero = document.querySelector(".hero");
-    function showMovingVideo() {
-      hero.classList.toggle("video-playing", !video.paused && video.currentTime > 0 && video.readyState >= 3);
-    }
-    video.addEventListener("timeupdate", showMovingVideo);
-    for (const event of ["pause", "waiting", "ended", "error", "emptied"]) {
-      video.addEventListener(event, () => hero.classList.remove("video-playing"));
-    }
-  </script>
 </body>
 </html>
